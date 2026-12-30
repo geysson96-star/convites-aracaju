@@ -93,6 +93,11 @@ canvas{width:100%;height:auto;aspect-ratio:9/16;display:block;border-radius:6px;
           <input type="range" id="size" min="28" max="42" step="0.5">
           <span id="sizeOut" class="hint" style="width:44px;text-align:right"></span>
         </div>
+        <div class="row">
+          <label for="margin">Margens laterais</label>
+          <input type="range" id="margin" min="20" max="160" step="2">
+          <span id="marginOut" class="hint" style="width:44px;text-align:right"></span>
+        </div>
       </div>
       <hr>
       <div class="group">
@@ -174,7 +179,7 @@ const DEFAULTS = {
   local:"**Local:** Auditório do Centro Administrativo\nAloísio Campos Prefeitura de Aracaju",
   title:"CONVITE À IMPRENSA",
   footer:"Cerimonial do Município",
-  align:"justify", size:"35", fname:"CONVITE"
+  align:"justify", size:"35", margin:"36", fname:"CONVITE"
 };
 const FIELDS = Object.keys(DEFAULTS);
 const $ = id => document.getElementById(id);
@@ -311,7 +316,7 @@ function draw(canvas,variant){
   ctx.clearRect(0,0,1080,1920); ctx.textBaseline='alphabetic'; ctx.fillStyle='#000';
   drawCover(ctx, customBg || IMG.bg);
 
-  const CX=540, BODY_W=860, size=+val('size'), lh=size*48/35, align=val('align');
+  const CX=540, BODY_W=932-2*val('margin'), size=+val('size'), lh=size*48/35, align=val('align');
   const isPress = variant==='imprensa';
   // --- medir blocos
   const logoW=434, logoH=157;
@@ -384,14 +389,15 @@ let raf=0;
 function render(){ cancelAnimationFrame(raf); raf=requestAnimationFrame(()=>{ if(!IMG.bg) return; draw($('cA'),'convite'); draw($('cB'),'imprensa'); }); }
 
 /* ---------- estado ---------- */
+function showRanges(){ ['size','margin'].forEach(k=>$(k+'Out').textContent=$(k).value+'px'); }
 function saveState(){ const o={}; FIELDS.forEach(k=>o[k]=$(k).value); store.set('convite_state',JSON.stringify(o)); }
 function loadState(){
   let o={}; try{ o=JSON.parse(store.get('convite_state')||'{}')||{}; }catch(e){}
   FIELDS.forEach(k=>{ $(k).value = (o[k]!=null? o[k] : DEFAULTS[k]); });
-  $('sizeOut').textContent=$('size').value+'px';
+  showRanges();
 }
-FIELDS.forEach(k=>$(k).addEventListener('input',()=>{ if(k==='size') $('sizeOut').textContent=$('size').value+'px'; saveState(); render(); }));
-$('resetAll').addEventListener('click',()=>{ FIELDS.forEach(k=>$(k).value=DEFAULTS[k]); $('sizeOut').textContent=$('size').value+'px'; saveState(); render(); toast('Texto de exemplo restaurado.'); });
+FIELDS.forEach(k=>$(k).addEventListener('input',()=>{ showRanges(); saveState(); render(); }));
+$('resetAll').addEventListener('click',()=>{ FIELDS.forEach(k=>$(k).value=DEFAULTS[k]); showRanges(); saveState(); render(); toast('Texto de exemplo restaurado.'); });
 
 const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 $('fillDate').addEventListener('click',()=>{
