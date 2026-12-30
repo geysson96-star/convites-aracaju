@@ -89,8 +89,8 @@ canvas{width:100%;height:auto;aspect-ratio:9/16;display:block;border-radius:6px;
           </select>
         </div>
         <div class="row">
-          <label for="size">Tamanho</label>
-          <input type="range" id="size" min="28" max="42" step="0.5">
+          <label for="size">Tamanho da fonte</label>
+          <input type="range" id="size" min="24" max="60" step="0.5">
           <span id="sizeOut" class="hint" style="width:44px;text-align:right"></span>
         </div>
         <div class="row">
@@ -98,6 +98,17 @@ canvas{width:100%;height:auto;aspect-ratio:9/16;display:block;border-radius:6px;
           <input type="range" id="margin" min="20" max="160" step="2">
           <span id="marginOut" class="hint" style="width:44px;text-align:right"></span>
         </div>
+        <div class="row">
+          <label for="lead">Entrelinha</label>
+          <input type="range" id="lead" min="70" max="160" step="1">
+          <span id="leadOut" class="hint" style="width:44px;text-align:right"></span>
+        </div>
+        <div class="row">
+          <label for="gap">Espaço entre blocos</label>
+          <input type="range" id="gap" min="30" max="200" step="5">
+          <span id="gapOut" class="hint" style="width:44px;text-align:right"></span>
+        </div>
+        <p class="hint" id="fitWarn" role="alert" style="color:var(--warn)" hidden>O conteúdo não cabe no convite. Diminua a fonte, a entrelinha, as margens ou o espaço entre blocos.</p>
       </div>
       <hr>
       <div class="group">
@@ -179,7 +190,7 @@ const DEFAULTS = {
   local:"**Local:** Auditório do Centro Administrativo\nAloísio Campos Prefeitura de Aracaju",
   title:"CONVITE À IMPRENSA",
   footer:"Cerimonial do Município",
-  align:"justify", size:"35", margin:"36", fname:"CONVITE"
+  align:"justify", size:"35", margin:"36", lead:"100", gap:"100", fname:"CONVITE"
 };
 const FIELDS = Object.keys(DEFAULTS);
 const $ = id => document.getElementById(id);
@@ -316,7 +327,7 @@ function draw(canvas,variant){
   ctx.clearRect(0,0,1080,1920); ctx.textBaseline='alphabetic'; ctx.fillStyle='#000';
   drawCover(ctx, customBg || IMG.bg);
 
-  const CX=540, BODY_W=932-2*val('margin'), size=+val('size'), lh=size*48/35, align=val('align');
+  const CX=540, BODY_W=932-2*val('margin'), size=+val('size'), lh=size*48/35*val('lead')/100, align=val('align');
   const isPress = variant==='imprensa';
   // --- medir blocos
   const logoW=434, logoH=157;
@@ -331,6 +342,7 @@ function draw(canvas,variant){
   const showFooter = !isPress && footerTxt;
 
   const G = isPress ? {logoTitle:50, titleBody:56, logoBody:58, bodyPill:46, pillLocal:46} : {logoTitle:62, titleBody:66, logoBody:62, bodyPill:56, pillLocal:54};
+  for(const k in G) G[k]*=val('gap')/100;
   let stack = logoH + (showTitle ? G.logoTitle+60+G.titleBody : G.logoBody) + bodyH + G.bodyPill + 99 + G.pillLocal + localH;
   const footerBlock = showFooter ? 58 : 0;      // altura da linha do rodapé
   const footerGap = showFooter ? 72 : 0;
@@ -338,6 +350,7 @@ function draw(canvas,variant){
   // cartão: padrão 435→1611; cresce se precisar, centrado
   let cTop=435, cBot=1611;
   const need = PAD_TOP + stack + footerGap + footerBlock + PAD_BOT;
+  const fits = need<=1850;
   if(need > cBot-cTop){ const mid=(cTop+cBot)/2; cTop=Math.max(40,mid-need/2); cBot=cTop+need; if(cBot>1890){ cBot=1890; } }
   // --- cartão
   const cx0=74, cw=933, rad=46;
@@ -383,13 +396,14 @@ function draw(canvas,variant){
     ctx.font=P(400,38); ctx.textAlign='center'; ctx.fillStyle='#000';
     ctx.fillText(footerTxt, CX, cBot-PAD_BOT-14); ctx.textAlign='left';
   }
+  return fits;
 }
 
 let raf=0;
-function render(){ cancelAnimationFrame(raf); raf=requestAnimationFrame(()=>{ if(!IMG.bg) return; draw($('cA'),'convite'); draw($('cB'),'imprensa'); }); }
+function render(){ cancelAnimationFrame(raf); raf=requestAnimationFrame(()=>{ if(!IMG.bg) return; const a=draw($('cA'),'convite'), b=draw($('cB'),'imprensa'); $('fitWarn').hidden=a&&b; }); }
 
 /* ---------- estado ---------- */
-function showRanges(){ ['size','margin'].forEach(k=>$(k+'Out').textContent=$(k).value+'px'); }
+function showRanges(){ ['size','margin'].forEach(k=>$(k+'Out').textContent=$(k).value+'px'); ['lead','gap'].forEach(k=>$(k+'Out').textContent=$(k).value+'%'); }
 function saveState(){ const o={}; FIELDS.forEach(k=>o[k]=$(k).value); store.set('convite_state',JSON.stringify(o)); }
 function loadState(){
   let o={}; try{ o=JSON.parse(store.get('convite_state')||'{}')||{}; }catch(e){}
